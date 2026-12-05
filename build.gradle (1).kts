@@ -14,20 +14,27 @@ android {
         versionCode = 2
         versionName = "2.0"
     }
-    // 항상 같은 서명 → 앞으로는 지우지 않고 바로 업데이트
+    // 서명 정보는 코드에 적지 않고 GitHub Secrets(환경변수)에서 읽습니다.
+    // 값이 없으면 기본 debug 서명으로 빌드됩니다.
+    val ksFile = System.getenv("KEYSTORE_FILE")
+    val hasFixedKey = ksFile != null && file(ksFile).exists()
     signingConfigs {
-        create("fixed") {
-            storeFile = file("jichuk.keystore")
-            storePassword = "jichuk123"
-            keyAlias = "jichuk"
-            keyPassword = "jichuk123"
+        if (hasFixedKey) {
+            create("fixed") {
+                storeFile = file(ksFile!!)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS") ?: "jichuk"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD")
+            }
         }
     }
     buildTypes {
-        debug { signingConfig = signingConfigs.getByName("fixed") }
+        if (hasFixedKey) {
+            debug { signingConfig = signingConfigs.getByName("fixed") }
+        }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("fixed")
+            if (hasFixedKey) signingConfig = signingConfigs.getByName("fixed")
         }
     }
     compileOptions {
